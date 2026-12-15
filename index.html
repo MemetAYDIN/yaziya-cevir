@@ -32,7 +32,7 @@ button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline
 </style>
 <section class="top">
 <h1>Videodaki konuşmayı yazıya çevir</h1>
-<p>Facebook ya da Instagram'dan kaydettiğiniz videoyu seçin, konuşmalar metin olarak gelsin. Hiçbir şey internete yüklenmez, her şey bu cihazda çalışır.</p>
+<p>Facebook ya da Instagram'dan kaydettiğiniz videoyu seçin, konuşmalar istediğiniz dilde metin olarak gelsin. Hiçbir şey internete yüklenmez, her şey bu cihazda çalışır.</p>
 </section>
 
 <style>
@@ -45,9 +45,11 @@ select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radiu
 </style>
 <section class="pick" id="drop">
 <label class="btn" for="f">Video seç<input id="f" type="file" accept="video/*,audio/*"></label>
-<div class="row"><label for="lang">Dil</label>
-<select id="lang"><option value="turkish" selected>Türkçe</option><option value="english">İngilizce</option><option value="arabic">Arapça</option><option value="german">Almanca</option><option value="">Otomatik algıla</option></select>
-<label for="mode">Mod</label>
+<div class="row"><label for="src">Videonun dili</label>
+<select id="src"><option value="turkish" selected>Türkçe</option><option value="english">İngilizce</option><option value="arabic">Arapça</option><option value="german">Almanca</option><option value="persian">Farsça</option><option value="azerbaijani">Azerice</option><option value="russian">Rusça</option><option value="french">Fransızca</option><option value="">Bilmiyorum (otomatik)</option></select></div>
+<div class="row"><label for="tgt">Yazı dili</label>
+<select id="tgt"><option value="" selected>Videonun dilinde</option><option value="turkish">Türkçe</option><option value="english">İngilizce</option><option value="kurmanji">Kürtçe (Kurmancî)</option><option value="arabic">Arapça</option><option value="german">Almanca</option><option value="persian">Farsça</option><option value="azerbaijani">Azerice</option><option value="russian">Rusça</option><option value="french">Fransızca</option></select></div>
+<div class="row"><label for="mode">Mod</label>
 <select id="mode"><option value="whisper-small" selected>Doğru (önerilen)</option><option value="whisper-base">Hızlı (küçük model)</option></select></div>
 <small id="fname">Video veya ses dosyası (mp4, mov, mp3, m4a…)</small>
 </section>
@@ -71,8 +73,8 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .acts button{background:var(--ink);color:var(--bg)}
 .acts button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
-#ts{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
-#ts input{width:20px;height:20px}
+#ts,.ts{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
+#ts input,.ts input{width:20px;height:20px}
 </style>
 <section class="out" id="out" hidden>
 <h2>Metin</h2>
@@ -81,6 +83,7 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 <button id="copy" type="button">Metni kopyala</button>
 <button id="again" type="button" class="sec">Başka video</button>
 <label id="ts"><input type="checkbox" id="tsc"> Zaman bilgisi göster</label>
+<label id="ts2" class="ts"><input type="checkbox" id="orig"> Orijinal metni göster</label>
 </div>
 </section>
 
@@ -97,6 +100,7 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 <li>Instagram: kendi videolarınızda paylaş &gt; <b>Kaydet</b>. Başkasının videosu için ekran kaydı kullanın.</li>
 <li>Sonra yukarıdaki <b>Video seç</b> düğmesiyle galeriden seçin.</li>
 </ol>
+<p class="note">Yazı dili videonun dilinden farklıysa metin önce yazıya dökülür, sonra çevrilir. Çeviri ilk kullanımda ek olarak yaklaşık 600 MB'lık bir model indirir. En iyi sonuç için videonun dilini seçin; "otomatik" seçiliyse çeviri İngilizce üzerinden yapılır.</p>
 <p class="note">Uzun videolar için telefon şarjda olsun; Hızlı modda 1 dakikalık konuşma yaklaşık 20–60 saniyede, doğru modda bunun 2–4 katı sürer.</p>
 </section>
 </main>
@@ -105,12 +109,12 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 {
 const $ = (id) => document.getElementById(id);
 const f = $('f'), prog = $('prog'), stat = $('stat'), barI = $('barI'), note = $('note'), out = $('out'), txt = $('txt');
-let chunks = [], worker = null, busy = false;
+let chunks = [], trans = [], worker = null, busy = false;
 
 const fmt = (s) => { const m = Math.floor(s / 60), x = Math.floor(s % 60); return m + ':' + String(x).padStart(2, '0'); };
 const render = () => {
-  const showT = $('tsc').checked;
-  txt.value = chunks.filter(Boolean).filter(c => c.text).map(c => showT ? '[' + fmt(c.start) + '] ' + c.text : c.text).join(showT ? '\n' : ' ');
+  const showT = $('tsc').checked, orig = $('orig').checked || !trans.some(Boolean);
+  txt.value = chunks.filter(Boolean).map((c, i) => ({ s: c.start, t: orig ? c.text : (trans[c.index] || '') })).filter(c => c.t).map(c => showT ? '[' + fmt(c.s) + '] ' + c.t : c.t).join(showT ? '\n' : ' ');
 };
 const setBar = (p) => { barI.style.width = Math.round(p * 100) + '%'; };
 
@@ -133,8 +137,10 @@ function getWorker() {
   worker = new Worker('worker.js', { type: 'module' });
   worker.onmessage = (e) => {
     const d = e.data;
-    if (d.type === 'load') { stat.textContent = (d.cached ? 'Kayıtlı model açılıyor… ' : 'Model yükleniyor… ') + Math.round(d.loaded / 1048576) + ' / ' + Math.round(d.total / 1048576) + ' MB'; setBar(d.loaded / d.total); }
+    if (d.type === 'load') { stat.textContent = (d.label || 'Model') + ' yükleniyor… ' + Math.round(d.loaded / 1048576) + ' / ' + Math.round(d.total / 1048576) + ' MB'; setBar(d.loaded / d.total); }
     else if (d.type === 'ready') { stat.textContent = 'Yazıya çevriliyor…'; note.textContent = 'Metin aşağıda parça parça belirecek.'; setBar(0); out.hidden = false; }
+    else if (d.type === 'phase') { stat.textContent = d.text; setBar(0); }
+    else if (d.type === 'tchunk') { trans[d.index] = d.text; render(); setBar((d.index + 1) / d.count); stat.textContent = 'Çevriliyor… ' + (d.index + 1) + ' / ' + d.count; }
     else if (d.type === 'chunk') { chunks[d.index] = d; render(); setBar((d.index + 1) / d.count); stat.textContent = 'Yazıya çevriliyor… ' + fmt(Math.min((d.index + 1) * 28, dur)) + ' / ' + fmt(dur); }
     else if (d.type === 'done') { busy = false; stat.textContent = 'Bitti ✓'; setBar(1); note.textContent = 'Metni düzeltebilir, sonra kopyalayabilirsiniz.'; if (!txt.value.trim()) txt.value = '(Videoda konuşma bulunamadı.)'; }
     else if (d.type === 'error') { busy = false; stat.textContent = 'Bir sorun oldu'; note.textContent = d.message; }
@@ -147,15 +153,15 @@ let dur = 0;
 f.addEventListener('change', async () => {
   const file = f.files && f.files[0];
   if (!file || busy) return;
-  busy = true; chunks = []; txt.value = ''; out.hidden = true;
+  busy = true; chunks = []; trans = []; txt.value = ''; out.hidden = true;
   $('fname').textContent = file.name;
   prog.hidden = false; stat.textContent = 'Videonun sesi ayrılıyor…'; setBar(0);
   note.textContent = $('mode').value === 'whisper-small' ? 'Doğru mod ilk kullanımda yaklaşık 250 MB indirir (Wi-Fi önerilir), sonra cihazda saklanır.' : 'Hızlı mod ilk kullanımda yaklaşık 80 MB indirir, sonra cihazda saklanır.';
-  try { localStorage.setItem('mode', $('mode').value); } catch (e) {}
+  try { localStorage.setItem('mode', $('mode').value); localStorage.setItem('src', $('src').value); localStorage.setItem('tgt', $('tgt').value); } catch (e) {}
   try {
     const audio = await decode(file);
     dur = audio.length / 16000;
-    getWorker().postMessage({ audio, lang: $('lang').value, model: $('mode').value }, [audio.buffer]);
+    getWorker().postMessage({ audio, src: $('src').value, tgt: $('tgt').value === $('src').value ? '' : $('tgt').value, model: $('mode').value }, [audio.buffer]);
   } catch (e) {
     busy = false; stat.textContent = 'Bu dosyanın sesi okunamadı';
     note.textContent = 'Farklı bir video deneyin ya da videoyu ekran kaydıyla yeniden kaydedin.';
@@ -164,6 +170,8 @@ f.addEventListener('change', async () => {
 });
 
 $('tsc').addEventListener('change', render);
+$('orig').addEventListener('change', render);
+try { for (const k of ['src', 'tgt']) { const v = localStorage.getItem(k); if (v !== null && $(k).querySelector('option[value="' + v + '"]')) $(k).value = v; } } catch (e) {}
 try { const m = localStorage.getItem('mode'); if (m && $('mode').querySelector('option[value="' + m + '"]')) $('mode').value = m; } catch (e) {}
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(txt.value); $('copy').textContent = 'Kopyalandı ✓'; }
