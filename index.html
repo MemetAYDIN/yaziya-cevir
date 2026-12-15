@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Videoyu yazıya çevir</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1877f2">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="description" content="Bir video ya da ses dosyası seçip içindeki konuşmayı Türkçe metne çeviren bir araç. Dosyayı seçersiniz, konuşma tanıma telefonda ya da bilgisayarda çalışır ve metin parça parça ekrana gelir, sonra kopyalanır. Transkripsiyon, altyazı çıkarma, sesi yazıya dökme aracı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#14181c,#eef1f4);--mut:light-dark(#5b6670,#9aa6b0);--line:light-dark(#dfe4e8,#2a323a);--fb:#1877f2;--fbd:light-dark(#e8f1fe,#16263d);--acc:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 6px;font-weight:700}
+p{margin:0 0 12px}
+button,label.btn{font:inherit;font-weight:500;min-height:48px;padding:10px 18px;border-radius:12px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{background:var(--fb);color:#fff;margin:-20px -16px 20px;padding:22px 16px 26px}
+.top p{color:#dce9ff;max-width:60ch}
+</style>
+<section class="top">
+<h1>Videodaki konuşmayı yazıya çevir</h1>
+<p>Facebook ya da Instagram'dan kaydettiğiniz videoyu seçin, konuşmalar metin olarak gelsin. Hiçbir şey internete yüklenmez, her şey bu cihazda çalışır.</p>
+</section>
+
+<style>
+.pick{border:2px dashed var(--fb);background:var(--fbd);border-radius:18px;padding:28px 18px;text-align:center}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick .btn{background:var(--fb);color:#fff;font-size:18px;padding:14px 26px}
+.pick small{display:block;color:var(--mut);margin-top:12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;justify-content:center}
+select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+</style>
+<section class="pick" id="drop">
+<label class="btn" for="f">Video seç<input id="f" type="file" accept="video/*,audio/*"></label>
+<div class="row"><label for="lang">Dil</label>
+<select id="lang"><option value="turkish" selected>Türkçe</option><option value="english">İngilizce</option><option value="arabic">Arapça</option><option value="kurdish">Kürtçe</option><option value="german">Almanca</option><option value="">Otomatik algıla</option></select>
+<label for="mode">Mod</label>
+<select id="mode"><option value="whisper-small" selected>Doğru (önerilen)</option><option value="whisper-base">Hızlı (küçük model)</option></select></div>
+<small id="fname">Video veya ses dosyası (mp4, mov, mp3, m4a…)</small>
+</section>
+
+<style>
+.stat{margin:18px 0 8px;font-weight:500}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.note{color:var(--mut);font-size:14px;margin-top:8px}
+</style>
+<section id="prog" hidden>
+<div class="stat" id="stat">Hazırlanıyor…</div>
+<div class="bar"><i id="barI"></i></div>
+<div class="note" id="note">İlk kullanımda konuşma tanıma modeli (80–250 MB) yüklenir, biraz sürebilir.</div>
+</section>
+
+<style>
+.out{margin-top:22px}
+.out h2{font-size:22px;margin:0 0 10px}
+textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.acts button{background:var(--ink);color:var(--bg)}
+.acts button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#ts{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
+#ts input{width:20px;height:20px}
+</style>
+<section class="out" id="out" hidden>
+<h2>Metin</h2>
+<textarea id="txt" spellcheck="false" aria-label="Çıkan metin"></textarea>
+<div class="acts">
+<button id="copy" type="button">Metni kopyala</button>
+<button id="again" type="button" class="sec">Başka video</button>
+<label id="ts"><input type="checkbox" id="tsc"> Zaman bilgisi göster</label>
+</div>
+</section>
+
+<style>
+.help{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+.help h2{font-size:20px;margin:0 0 8px}
+.help ol{padding-left:22px;margin:0}
+.help li{margin-bottom:6px}
+</style>
+<section class="help">
+<h2>Videoyu nasıl kaydederim?</h2>
+<ol>
+<li>Facebook: videonun üç noktası &gt; <b>Videoyu kaydet</b> ya da <b>İndir</b>. Seçenek yoksa telefonun <b>ekran kaydı</b> ile videoyu sesli kaydedin.</li>
+<li>Instagram: kendi videolarınızda paylaş &gt; <b>Kaydet</b>. Başkasının videosu için ekran kaydı kullanın.</li>
+<li>Sonra yukarıdaki <b>Video seç</b> düğmesiyle galeriden seçin.</li>
+</ol>
+<p class="note">Uzun videolar için telefon şarjda olsun; Hızlı modda 1 dakikalık konuşma yaklaşık 20–60 saniyede, doğru modda bunun 2–4 katı sürer.</p>
+</section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const f = $('f'), prog = $('prog'), stat = $('stat'), barI = $('barI'), note = $('note'), out = $('out'), txt = $('txt');
+let chunks = [], worker = null, busy = false;
+
+const fmt = (s) => { const m = Math.floor(s / 60), x = Math.floor(s % 60); return m + ':' + String(x).padStart(2, '0'); };
+const render = () => {
+  const showT = $('tsc').checked;
+  txt.value = chunks.filter(Boolean).filter(c => c.text).map(c => showT ? '[' + fmt(c.start) + '] ' + c.text : c.text).join(showT ? '\n' : ' ');
+};
+const setBar = (p) => { barI.style.width = Math.round(p * 100) + '%'; };
+
+async function decode(file) {
+  const buf = await file.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  let audio;
+  try { audio = await ctx.decodeAudioData(buf); } finally { try { ctx.close(); } catch (e) {} }
+  const len = Math.ceil(audio.duration * 16000);
+  const off = new OfflineAudioContext(1, len, 16000);
+  const src = off.createBufferSource();
+  src.buffer = audio; src.connect(off.destination); src.start();
+  const r = await off.startRendering();
+  return r.getChannelData(0);
+}
+
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker('worker.js', { type: 'module' });
+  worker.onmessage = (e) => {
+    const d = e.data;
+    if (d.type === 'load') { stat.textContent = (d.cached ? 'Kayıtlı model açılıyor… ' : 'Model yükleniyor… ') + Math.round(d.loaded / 1048576) + ' / ' + Math.round(d.total / 1048576) + ' MB'; setBar(d.loaded / d.total); }
+    else if (d.type === 'ready') { stat.textContent = 'Yazıya çevriliyor…'; note.textContent = 'Metin aşağıda parça parça belirecek.'; setBar(0); out.hidden = false; }
+    else if (d.type === 'chunk') { chunks[d.index] = d; render(); setBar((d.index + 1) / d.count); stat.textContent = 'Yazıya çevriliyor… ' + fmt(Math.min((d.index + 1) * 28, dur)) + ' / ' + fmt(dur); }
+    else if (d.type === 'done') { busy = false; stat.textContent = 'Bitti ✓'; setBar(1); note.textContent = 'Metni düzeltebilir, sonra kopyalayabilirsiniz.'; if (!txt.value.trim()) txt.value = '(Videoda konuşma bulunamadı.)'; }
+    else if (d.type === 'error') { busy = false; stat.textContent = 'Bir sorun oldu'; note.textContent = d.message; }
+  };
+  worker.onerror = (e) => { busy = false; stat.textContent = 'Bir sorun oldu'; note.textContent = e.message || 'Model başlatılamadı.'; };
+  return worker;
+}
+
+let dur = 0;
+f.addEventListener('change', async () => {
+  const file = f.files && f.files[0];
+  if (!file || busy) return;
+  busy = true; chunks = []; txt.value = ''; out.hidden = true;
+  $('fname').textContent = file.name;
+  prog.hidden = false; stat.textContent = 'Videonun sesi ayrılıyor…'; setBar(0);
+  note.textContent = $('mode').value === 'whisper-small' ? 'Doğru mod ilk kullanımda yaklaşık 250 MB indirir (Wi-Fi önerilir), sonra cihazda saklanır.' : 'Hızlı mod ilk kullanımda yaklaşık 80 MB indirir, sonra cihazda saklanır.';
+  try { localStorage.setItem('mode', $('mode').value); } catch (e) {}
+  try {
+    const audio = await decode(file);
+    dur = audio.length / 16000;
+    getWorker().postMessage({ audio, lang: $('lang').value, model: $('mode').value }, [audio.buffer]);
+  } catch (e) {
+    busy = false; stat.textContent = 'Bu dosyanın sesi okunamadı';
+    note.textContent = 'Farklı bir video deneyin ya da videoyu ekran kaydıyla yeniden kaydedin.';
+  }
+  f.value = '';
+});
+
+$('tsc').addEventListener('change', render);
+try { const m = localStorage.getItem('mode'); if (m && $('mode').querySelector('option[value="' + m + '"]')) $('mode').value = m; } catch (e) {}
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(txt.value); $('copy').textContent = 'Kopyalandı ✓'; }
+  catch (e) { txt.select(); $('copy').textContent = 'Seçildi, uzun basıp kopyalayın'; }
+  setTimeout(() => { $('copy').textContent = 'Metni kopyala'; }, 2500);
+});
+$('again').addEventListener('click', () => { if (!busy) f.click(); });
+}
+</script>
+</body>
+</html>
