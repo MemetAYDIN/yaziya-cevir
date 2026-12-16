@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1877f2">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
-<meta name="description" content="Bir video ya da ses dosyası seçip içindeki konuşmayı Türkçe metne çeviren bir araç. Dosyayı seçersiniz, konuşma tanıma telefonda ya da bilgisayarda çalışır ve metin parça parça ekrana gelir, sonra kopyalanır. Transkripsiyon, altyazı çıkarma, sesi yazıya dökme aracı.">
+<meta name="description" content="Telefona indirilen ya da ekran kaydıyla alınan bir video veya ses dosyasını seçip içindeki konuşmayı Türkçe metne çeviren bir araç. Dosyayı seçersiniz, konuşma tanıma telefonda ya da bilgisayarda çalışır ve metin parça parça ekrana gelir, sonra kopyalanır. Transkripsiyon, altyazı çıkarma, sesi yazıya dökme aracı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline
 </style>
 <section class="top">
 <h1>Videodaki konuşmayı yazıya çevir</h1>
-<p>Facebook ya da Instagram'dan kaydettiğiniz videoyu seçin, konuşmalar istediğiniz dilde metin olarak gelsin. Hiçbir şey internete yüklenmez, her şey bu cihazda çalışır.</p>
+<p>Facebook ya da Instagram'dan indirdiğiniz veya ekran kaydıyla aldığınız videoyu seçin, konuşmalar istediğiniz dilde metin olarak gelsin. Videonuz hiçbir yere yüklenmez, çeviri bu cihazda yapılır.</p>
 </section>
 
 <style>
@@ -94,15 +94,17 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 .help li{margin-bottom:6px}
 </style>
 <section class="help">
-<h2>Videoyu nasıl kaydederim?</h2>
+<h2>Videoyu telefona nasıl alırım?</h2>
 <ol>
-<li>Facebook: videonun üç noktası &gt; <b>Videoyu kaydet</b> ya da <b>İndir</b>. Seçenek yoksa telefonun <b>ekran kaydı</b> ile videoyu sesli kaydedin.</li>
-<li>Instagram: kendi videolarınızda paylaş &gt; <b>Kaydet</b>. Başkasının videosu için ekran kaydı kullanın.</li>
-<li>Sonra yukarıdaki <b>Video seç</b> düğmesiyle galeriden seçin.</li>
-<li>Android'de daha kısası: siteyi <b>Ana ekrana ekle</b> ile kurun. Sonra ekran kaydını ya da videoyu <b>Paylaş</b> menüsünden <b>Yazıya çevir</b>'e gönderin; çeviri kendiliğinden başlar.</li>
+<li><b>Ekran kaydı (her videoda çalışır):</b> Üst menüyü aşağı çekip <b>Ekran kaydı</b>'na dokunun, ses olarak <b>Medya sesi</b>'ni seçin (mikrofonu değil). Videoyu baştan sona oynatın, kaydı durdurun; kayıt galeriye iner.</li>
+<li><b>Instagram Reels:</b> Bazı herkese açık videolarda <b>Paylaş (uçak simgesi) &gt; İndir</b> çıkar ve video galeriye iner. Yoksa ekran kaydı kullanın.</li>
+<li><b>Facebook:</b> Videonun üç noktasından <b>İndir</b>'i seçin; video telefonun galerisine iner. <b>Videoyu kaydet</b>'i seçmeyin: o, videoyu indirmez, sadece Facebook'taki "Kaydedilenler"e ekler. İndir seçeneği çıkmayan videolarda ekran kaydı kullanın.</li>
+<li>Sonra yukarıdaki <b>Video seç</b> düğmesiyle videoyu galeriden seçin.</li>
+<li><b>Android'de en kısa yol:</b> Siteyi Chrome menüsünden <b>Uygulamayı yükle</b> (İngilizce: <i>Install app</i>) ile kurun. Ekran kaydı bitince bildirimden veya galeriden <b>Paylaş &gt; Yazıya çevir</b>'i seçin; çeviri kendiliğinden başlar. iPhone'da bu yol yok, <b>Video seç</b>'i kullanın.</li>
 </ol>
-<p class="note">Yazı dili videonun dilinden farklıysa metin önce yazıya dökülür, sonra çevrilir. Çeviri ilk kullanımda ek olarak yaklaşık 600 MB'lık bir model indirir. En iyi sonuç için videonun dilini seçin; "otomatik" seçiliyse çeviri İngilizce üzerinden yapılır.</p>
-<p class="note">Uzun videolar için telefon şarjda olsun; Hızlı modda 1 dakikalık konuşma yaklaşık 20–60 saniyede, doğru modda bunun 2–4 katı sürer.</p>
+<p class="note"><b>Dil seçimi:</b> "Videonun dili"ni doğru seçin, sonuç en iyi böyle çıkar. "Yazı dili" farklıysa metin önce yazıya dökülür, sonra çevrilir; çeviri ilk kullanımda ek olarak yaklaşık 600 MB indirir. "Bilmiyorum" seçilirse çeviri İngilizce üzerinden yapılır ve biraz bozulabilir.</p>
+<p class="note"><b>Süre:</b> Hızlı modda 1 dakikalık konuşma yaklaşık 20–60 saniyede çevrilir, Doğru modda 2–4 katı sürer. Uzun videolarda telefon şarjda olsun ve ekran kapanmasın.</p>
+<p class="note"><b>Doğruluk:</b> Net ve tek kişinin konuştuğu videolarda iyi sonuç verir. Müzik, gürültü ve özel isimlerde hata yapabilir; metni kopyalamadan önce kutunun içinde düzeltebilirsiniz.</p>
 </section>
 </main>
 
@@ -164,7 +166,7 @@ async function run(file) {
     getWorker().postMessage({ audio, src: $('src').value, tgt: $('tgt').value === $('src').value ? '' : $('tgt').value, model: $('mode').value }, [audio.buffer]);
   } catch (e) {
     busy = false; stat.textContent = 'Bu dosyanın sesi okunamadı';
-    note.textContent = 'Farklı bir video deneyin ya da videoyu ekran kaydıyla yeniden kaydedin.';
+    note.textContent = 'Farklı bir video deneyin ya da videoyu ekran kaydıyla yeniden alın.';
   }
 }
 f.addEventListener('change', () => { const file = f.files && f.files[0]; run(file); f.value = ''; });
