@@ -99,6 +99,7 @@ textarea{width:100%;min-height:260px;font:inherit;font-size:16px;line-height:1.6
 <li>Facebook: videonun üç noktası &gt; <b>Videoyu kaydet</b> ya da <b>İndir</b>. Seçenek yoksa telefonun <b>ekran kaydı</b> ile videoyu sesli kaydedin.</li>
 <li>Instagram: kendi videolarınızda paylaş &gt; <b>Kaydet</b>. Başkasının videosu için ekran kaydı kullanın.</li>
 <li>Sonra yukarıdaki <b>Video seç</b> düğmesiyle galeriden seçin.</li>
+<li>Android'de daha kısası: siteyi <b>Ana ekrana ekle</b> ile kurun. Sonra ekran kaydını ya da videoyu <b>Paylaş</b> menüsünden <b>Yazıya çevir</b>'e gönderin; çeviri kendiliğinden başlar.</li>
 </ol>
 <p class="note">Yazı dili videonun dilinden farklıysa metin önce yazıya dökülür, sonra çevrilir. Çeviri ilk kullanımda ek olarak yaklaşık 600 MB'lık bir model indirir. En iyi sonuç için videonun dilini seçin; "otomatik" seçiliyse çeviri İngilizce üzerinden yapılır.</p>
 <p class="note">Uzun videolar için telefon şarjda olsun; Hızlı modda 1 dakikalık konuşma yaklaşık 20–60 saniyede, doğru modda bunun 2–4 katı sürer.</p>
@@ -150,8 +151,7 @@ function getWorker() {
 }
 
 let dur = 0;
-f.addEventListener('change', async () => {
-  const file = f.files && f.files[0];
+async function run(file) {
   if (!file || busy) return;
   busy = true; chunks = []; trans = []; txt.value = ''; out.hidden = true;
   $('fname').textContent = file.name;
@@ -166,13 +166,30 @@ f.addEventListener('change', async () => {
     busy = false; stat.textContent = 'Bu dosyanın sesi okunamadı';
     note.textContent = 'Farklı bir video deneyin ya da videoyu ekran kaydıyla yeniden kaydedin.';
   }
-  f.value = '';
-});
+}
+f.addEventListener('change', () => { const file = f.files && f.files[0]; run(file); f.value = ''; });
 
 $('tsc').addEventListener('change', render);
 $('orig').addEventListener('change', render);
 try { for (const k of ['src', 'tgt']) { const v = localStorage.getItem(k); if (v !== null && $(k).querySelector('option[value="' + v + '"]')) $(k).value = v; } } catch (e) {}
 try { const m = localStorage.getItem('mode'); if (m && $('mode').querySelector('option[value="' + m + '"]')) $('mode').value = m; } catch (e) {}
+
+// Videos shared from other apps (Android share menu) arrive through the service worker.
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+if (location.search.includes('shared=1')) {
+  history.replaceState(null, '', location.pathname);
+  (async () => {
+    try {
+      const c = await caches.open('shared');
+      const r = await c.match('shared-video');
+      if (!r) return;
+      const b = await r.blob();
+      let name = 'Paylaşılan video'; try { name = decodeURIComponent(r.headers.get('X-Name') || '') || name; } catch (e) {}
+      await c.delete('shared-video');
+      run(new File([b], name, { type: b.type || 'video/mp4' }));
+    } catch (e) {}
+  })();
+}
 $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(txt.value); $('copy').textContent = 'Kopyalandı ✓'; }
   catch (e) { txt.select(); $('copy').textContent = 'Seçildi, uzun basıp kopyalayın'; }
